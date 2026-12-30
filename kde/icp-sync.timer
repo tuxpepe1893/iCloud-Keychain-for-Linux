@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh iCloud Passwords every six hours while signed in
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:00:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

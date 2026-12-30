@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>iCloud Passwords</title>
+<style>
+ :root {color-scheme: light dark; font: 14px system-ui; }
+ body {width: 345px; margin: 0; padding: 16px;}
+ header {display: flex; align-items: center; gap: 8px; margin-bottom: 12px;}
+ h1 {font-size: 16px; margin: 0; flex:1}
+ small {color: light-dark(#375b89, #b8d8ff); font-weight: 600}
+ #site {font-weight: 600; margin: 0; overflow-wrap: anywhere}
+ #status {margin: 6px 0 0; font-size: 13px; opacity: .78}
+ button {display:flex; align-items:center; gap:10px; width:100%; border:1px solid #8886;
+         text-align: start; border-radius:9px; margin-top:10px; padding:12px;
+         background:transparent; font:inherit; cursor:pointer}
+ button:hover,button:focus-visible {background: #5192df22; border-color:#5192df}
+ bdi {flex:1; overflow-wrap:anywhere}
+ span {font-weight:600; color:light-dark(#175da3, #93caff)}
+</style>
+<header><h1>iCloud Passwords</h1><small>KWallet</small></header>
+<p id="site"></p>
+<p id="status" role="status">Checking this page…</p>
+<div id="list"></div>
+<script src="popup.js"></script>
+</html>

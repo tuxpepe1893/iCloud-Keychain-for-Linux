@@ -8,6 +8,8 @@ SERVER_URL = "https://anisette.example.invalid"
 
 
 class _Response:
+    status_code = 200
+
     def __init__(self, payload):
         self.payload = payload
 
@@ -84,6 +86,30 @@ def test_client_identity_is_required(monkeypatch):
 
     with pytest.raises(AnisetteError, match="invalid client info"):
         _ = Anisette(SERVER_URL).client_info
+
+
+@pytest.mark.parametrize(("managed", "provider", "expected"), [
+    (True, "macos-coreadi", "akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0"),
+    (False, "macos-coreadi", "provisioning-agent"),
+    (True, "other", "provisioning-agent"),
+])
+def test_login_profile_only_for_managed_mac_helper(monkeypatch, managed, provider, expected):
+    info = "<TestMac> <macOS;13.1;22C65> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
+
+    def get(url, **kwargs):
+        if managed:
+            assert kwargs["allow_redirects"] is False
+        return _Response({"provider": provider, "user_agent": "provisioning-agent",
+                          "client_info": info})
+
+    monkeypatch.setattr(requests, "get", get)
+    client = Anisette(SERVER_URL, local_http=requests if managed else None)
+    assert client.user_agent == expected
+    if managed and provider == "macos-coreadi":
+        assert client.client_info == info.replace("macOS;", "Mac OS X;")
+        assert client.platform == "<TestMac> <Mac OS X;13.1;22C65>"
+    else:
+        assert client.client_info == info
 
 
 def test_machine_data_is_required(monkeypatch):

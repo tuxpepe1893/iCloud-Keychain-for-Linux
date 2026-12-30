@@ -1,0 +1,16 @@
+[Unit]
+Description=Refresh iCloud Passwords and KDE Wallet
+ConditionPathExists=%h/.config/icp/session.enc
+ConditionPathExists=%h/.config/icp/vault.enc
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+ExecStart=%h/.local/bin/icp sync --background
+SuccessExitStatus=75
+TimeoutStartSec=5min
+StandardInput=null
+StandardOutput=null
+StandardError=null

@@ -1,5 +1,9 @@
 # iCloud Keychain for Linux
 
+**Using the installed KDE profile on this Mac?** Follow the
+[KWallet and Chrome guide](kde/README.md). The installed `icp` launcher manages
+its own local Mac helper and uses the dedicated Chrome popup.
+
 **Unofficial** client for iCloud Keychain. Sign in with your Apple ID and
 `icp` registers this computer as one of your Apple devices, then downloads your passwords into a
 private, encrypted store on your machine. A browser extension fills them in for you, just like the

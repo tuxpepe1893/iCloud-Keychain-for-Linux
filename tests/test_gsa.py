@@ -63,6 +63,8 @@ def test_srp_request_uses_one_coherent_identity(monkeypatch, client):
     assert captured["url"] == const.GSA_ENDPOINT
     assert captured["method"] == "POST"
     assert captured["headers"]["Connection"] == "close"
+    assert captured["headers"]["Accept"] == "*/*"
+    assert captured["headers"]["User-Agent"] == USER_AGENT
     request = plistlib.loads(captured["data"])["Request"]
     client_info = captured["headers"]["X-MMe-Client-Info"]
     assert client_info == CLIENT_INFO
@@ -113,7 +115,7 @@ def test_html_503_is_reported_without_retry(monkeypatch, client):
         fail_once,
     )
 
-    with pytest.raises(GSAServiceError, match="HTTP 503"):
+    with pytest.raises(GSAServiceError, match="HTTP 503.*No password proof"):
         client._request({"o": "init"}, anisette_headers=client.anisette.headers())
     assert len(calls) == 1
 

@@ -6,6 +6,7 @@ import binascii
 import json
 import logging
 import os
+import tempfile
 
 import nacl.exceptions
 import nacl.secret
@@ -89,16 +90,25 @@ def _master_key(*, create: bool = True) -> bytes:
         create = not any(f.exists() for f in (
             paths.session_file(), paths.vault_file(), paths.aliases_file(),
         ))
+    if os.environ.get("ICP_REQUIRE_KWALLET") == "1" or (paths.config_dir() / "kwallet-only").exists():
+        from ..kde_wallet import wallet_key
+        return wallet_key(create=create)
     key = _key_from_secret_service(create=create)
     return key if key is not None else _key_from_file(create=create)
 
 
 def _write_private(f, data: bytes) -> None:
-    """Write 0600 from creation - secrets must never exist world-readable, even briefly."""
-    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "wb") as fh:
-        fh.write(data)
-    os.chmod(f, 0o600)
+    """Commit a complete, private file so concurrent readers never see a partial write."""
+    fd, name = tempfile.mkstemp(dir=f.parent)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(name, f)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
 
 
 def save(data: dict) -> None:

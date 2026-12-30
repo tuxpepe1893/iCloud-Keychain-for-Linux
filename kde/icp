@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+umask 077
+ulimit -c 0
+export PATH=/usr/bin:/bin
+exec "$HOME/.local/lib/icp/bin/python" -I -m icp.kde "$@"

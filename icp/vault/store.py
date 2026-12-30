@@ -11,16 +11,14 @@ import nacl.secret
 
 from .. import paths
 from .host import Credential, CredentialStore
-from ..auth.session import _master_key
+from ..auth.session import _master_key, _write_private
 
 
 def save_vault(store: CredentialStore) -> None:
     creds = [c.public_dict() for c in store.all()]
     box = nacl.secret.SecretBox(_master_key())
     blob = box.encrypt(json.dumps({"credentials": creds}).encode())
-    f = paths.vault_file()
-    f.write_bytes(blob)
-    f.chmod(0o600)
+    _write_private(paths.vault_file(), blob)
 
 
 def load_vault(*, strict: bool = False) -> CredentialStore:
@@ -41,6 +39,7 @@ def load_vault(*, strict: bool = False) -> CredentialStore:
                         password=c.get("password", ""), title=c.get("title", ""),
                         mdat=c.get("mdat", 0.0),
                         notes=c.get("notes", ""), last_used=c.get("last_used", 0.0),
-                        totp=c.get("totp", ""), group=c.get("group", ""))
+                        totp=c.get("totp", ""), group=c.get("group", ""),
+                        website=c.get("website") is True)
              for c in data.get("credentials", [])]
     return CredentialStore(creds)

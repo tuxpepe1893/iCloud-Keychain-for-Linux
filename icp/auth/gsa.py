@@ -73,6 +73,8 @@ class GSAClient:
             "Connection": "close",
             "User-Agent": self.anisette.user_agent,
             "X-MMe-Client-Info": self.anisette.client_info,
+            "X-Apple-Client-App-Name": "iCloud Keychain for Linux",
+            "X-Apple-I-Client-Bundle-Id": "org.icp.linux",
         }
         try:
             resp = apple_tls.request_once(
@@ -90,6 +92,12 @@ class GSAClient:
             content_type = resp.headers.get("Content-Type", "unknown content type")
             retry_after = resp.headers.get("Retry-After")
             retry_hint = f", Retry-After {retry_after}" if retry_after else ""
+            if operation == "init" and resp.status_code == 503:
+                raise GSAServiceError(
+                    f"GSA init returned HTTP 503 ({content_type}, {len(resp.content)} bytes"
+                    f"{retry_hint}). Apple did not start this sign-in exchange. "
+                    "No password proof was sent for this request. Wait before trying again."
+                ) from e
             error_type = GSAServiceError if resp.status_code >= 500 else GSAError
             raise error_type(
                 f"GSA {operation} returned HTTP {resp.status_code}; expected a plist, "

@@ -1,7 +1,7 @@
 """Command-line interface.
 
-Interactive: the Apple ID password and 2FA code are read from the terminal and never
-stored. Only the resulting tokens are persisted, encrypted.
+The Apple Account password is saved in the encrypted session unless --no-save-password
+is selected. The KDE launcher always selects it.
 
 Commands: login, show, sync, logout. `show` also folds in Hide My Email aliases.
 """
@@ -37,7 +37,7 @@ def _utc(ms: int) -> datetime:
 def _twofa_prompt(kind: str) -> str:
     where = "your trusted Apple devices" if kind == "trusted" else "SMS"
     ui.step(f"A 2FA code was sent to {where}.")
-    return ui.ask("6-digit code: ")
+    return ui.secret("6-digit code: ").strip()
 
 
 def _hme_twofa_prompt() -> str:
@@ -206,7 +206,7 @@ def cmd_login(args) -> int:
 
     device = Device.load_or_create()
     try:
-        anisette = Anisette(args.anisette)
+        anisette = getattr(args, "managed_helper", None) or Anisette(args.anisette)
         _ = anisette.client_info
         anisette.headers()
     except AnisetteError as e:
@@ -222,6 +222,9 @@ def cmd_login(args) -> int:
         f"Apple ID [{saved_user}]: " if saved_user else "Apple ID: ") or saved_user
     if not username:
         ui.err("no Apple ID given")
+        return 2
+    if saved_user and username.casefold() != saved_user.casefold():
+        ui.err("Sign out before switching Apple Accounts.")
         return 2
     password = ui.secret("Password: ")
 
@@ -367,7 +370,7 @@ def cmd_show(args) -> int:
     from ..vault.store import load_vault
 
     try:
-        store = load_vault()
+        store = load_vault(strict=True)
     except Exception as e:  # noqa: BLE001 - surface keyring/decrypt failures cleanly
         ui.err(f"could not open the vault: {e}")
         return 1
@@ -672,7 +675,7 @@ def cmd_sync(args) -> int:
         # with the saved password (no manual login), unless 2FA is required or no password is saved.
         interactive = sys.stdin.isatty() and not background
         try:
-            anisette = Anisette(args.anisette)
+            anisette = getattr(args, "managed_helper", None) or Anisette(args.anisette)
             _ensure_fresh_tokens(s, device, anisette, interactive=interactive,
                                  allow_password=not background)
             session.save(s)  # persist any freshly re-minted tokens
@@ -756,7 +759,7 @@ def cmd_diag(args) -> int:
         return 1
     device = Device.load_or_create()
     try:
-        anisette = Anisette(args.anisette)
+        anisette = getattr(args, "managed_helper", None) or Anisette(args.anisette)
         _ensure_fresh_tokens(s, device, anisette, interactive=sys.stdin.isatty())
         session.save(s)
         if what == "sharing":
@@ -847,7 +850,7 @@ def cmd_logout(args) -> int:
     return 0
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, managed_helper=None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(
         prog="icp",
@@ -904,6 +907,7 @@ def main(argv=None) -> int:
     op.set_defaults(func=cmd_logout)
 
     args = p.parse_args(argv)
+    args.managed_helper = managed_helper
     try:
         return args.func(args)
     except KeyboardInterrupt:
